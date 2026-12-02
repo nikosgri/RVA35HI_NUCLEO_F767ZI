@@ -1,0 +1,12 @@
+# Build output
+Debug/
+Release/
+
+# IDE / workspace files that are specific to one machine
+.metadata/
+*.launch
+.settings/language.settings.xml
+
+# CubeMX backups
+*.ioc.bak
+.mxproject.bak
