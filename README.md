@@ -1,30 +1,34 @@
-# RVA35HI-NUC144A on NUCLEO-F767ZI
+# STM32F767ZI Embedded GUI Platform
 
-Bring-up demo for the Riverdi **RVA35HI-NUC144A** 3.5" display shield on an
-ST **NUCLEO-F767ZI** board. The project shows that every part of the shield
-is working:
+### Riverdi RVA35HI + FMC + QSPI Flash + LittleFS + FreeRTOS + LVGL 9.5
 
-- **Display**: ILI9488 controller over the FMC 8-bit parallel bus, 480 x 320, RGB565
-- **Touch**: ILI2130 capacitive controller over I2C, interrupt driven
-- **External flash**: 64 Mbit NOR flash over QUADSPI with a LittleFS filesystem
-- **Backlight**: PWM dimming through the DIO5662 LED driver
-- **USB**: CDC virtual COM port on the NUCLEO user USB connector
-- **GUI**: LVGL 9.5 with a small touch screen showing the board status
+Bring-up and integration demo for the **Riverdi RVA35HI-NUC144A** 3.5" display shield running on the **ST NUCLEO-F767ZI** development board.
 
-The firmware runs on FreeRTOS (CMSIS-RTOS v2) and is built with STM32CubeIDE.
+The project demonstrates the integration and operation of all major hardware components on the display shield:
 
-## What the demo does
+- **Display:** ILI9488 LCD controller over an 8-bit FMC parallel interface, 480 × 320, RGB565.
+- **Touch:** ILI2130 capacitive touch controller over I2C, interrupt-driven.
+- **External flash:** 64-Mbit Winbond NOR flash over QUADSPI, with a LittleFS filesystem.
+- **Backlight:** PWM brightness control through the DIO5662 LED driver.
+- **USB:** USB CDC virtual COM port through the NUCLEO user USB connector.
+- **GUI:** LVGL 9.5 with a touch-enabled interface displaying hardware and system status.
 
-1. Reads the JEDEC ID of the external flash.
-2. Mounts LittleFS (formats the flash on first boot) and increments a boot
-   counter stored in a file, so you can see that data survives a reset.
-3. Initialises the ILI9488, prints its ID and shows a red/green/blue sweep
-   drawn directly through the driver.
-4. Checks that the touch controller answers on I2C.
-5. Starts LVGL and shows a screen with the results of the checks above, a
-   backlight slider, a button that changes the background colour and the
-   live touch position. Every touch report is also printed on the debug UART.
-6. Echoes anything sent to the USB COM port back as `ECHO: <text>`.
+The firmware runs on **FreeRTOS (CMSIS-RTOS v2)** and is developed using **STM32CubeIDE**.
+
+## What the Demo Does
+
+1. Reads and verifies the JEDEC ID of the external QSPI flash.
+2. Mounts the LittleFS filesystem (formats the flash on first boot) and increments a boot counter stored in a file, demonstrating persistent storage across resets.
+3. Initializes the ILI9488 LCD controller, reads its ID and performs a red/green/blue color sweep directly through the LCD driver.
+4. Checks the I2C communication with the ILI2130 capacitive touch controller.
+5. Initializes LVGL and displays a GUI with:
+   - Hardware initialization and status information.
+   - Backlight brightness slider.
+   - Button for changing the screen background color.
+   - Live touch coordinates.
+   
+   Every touch report is also printed on the debug UART.
+6. Echoes data received through the USB CDC virtual COM port using the `ECHO: <text>` format.
 
 ## Hardware
 
@@ -32,59 +36,68 @@ The firmware runs on FreeRTOS (CMSIS-RTOS v2) and is built with STM32CubeIDE.
 |------|------|
 | MCU board | NUCLEO-F767ZI (STM32F767ZIT6) |
 | Display shield | Riverdi RVA35HI-NUC144A |
-| LCD controller | ILI9488, 320 x 480 native, used in landscape |
+| LCD controller | ILI9488, 320 × 480 native, used in landscape orientation |
 | Touch controller | ILI2130, I2C address 0x41 |
 | External flash | Winbond W25Q64JV, 8 MB |
 
-Plug the shield onto the NUCLEO morpho connectors. Two USB cables are needed:
+Connect the display shield to the NUCLEO morpho connectors.
 
-- **CN1 (ST-LINK)**: power, programming and the debug UART (USART3, 115200 8N1)
-- **CN13 (USB USER)**: the CDC virtual COM port
+Two USB cables are required:
 
-## Pin mapping
+- **CN1 (ST-LINK):** Power, programming and debug UART (USART3, 115200 8N1).
+- **CN13 (USB USER):** USB CDC virtual COM port.
 
-| Function | Signal | MCU pin | Peripheral |
+## Pin Mapping
+
+| Function | Signal | MCU Pin | Peripheral |
 |----------|--------|---------|------------|
 | LCD | CS | PD7 | FMC_NE1 |
 | LCD | WR | PD5 | FMC_NWE |
 | LCD | RD | PD4 | FMC_NOE |
 | LCD | RS (D/CX) | PE4 | FMC_A20 |
-| LCD | D0..D3 | PD14, PD15, PD0, PD1 | FMC_D0..D3 |
-| LCD | D4..D7 | PE7, PE8, PE9, PE10 | FMC_D4..D7 |
+| LCD | D0–D3 | PD14, PD15, PD0, PD1 | FMC_D0–D3 |
+| LCD | D4–D7 | PE7, PE8, PE9, PE10 | FMC_D4–D7 |
 | LCD | RESET | PE11 | GPIO |
 | Backlight | PWM | PB8 | TIM10_CH1, 20 kHz |
 | Touch | SDA / SCL | PF0 / PF1 | I2C2 |
 | Touch | INT | PE5 | EXTI, falling edge |
 | Touch | RESET | PE6 | GPIO |
 | Flash | CLK / CS | PB2 / PB6 | QUADSPI |
-| Flash | IO0..IO3 | PD11, PD12, PE2, PD13 | QUADSPI_BK1 |
+| Flash | IO0–IO3 | PD11, PD12, PE2, PD13 | QUADSPI_BK1 |
 | USB | DM / DP / VBUS | PA11 / PA12 / PA9 | USB_OTG_FS |
 | Debug UART | TX / RX | PD8 / PD9 | USART3 (ST-LINK VCP) |
 
-## Building and flashing
+## Building and Flashing
 
-1. Get LVGL v9.5.0 into `Middlewares/Third_Party/LVGL/lvgl`, either by
-   cloning this repository with `--recursive` or by extracting the
-   [v9.5.0 release](https://github.com/lvgl/lvgl/releases/tag/v9.5.0) there.
-2. Open the folder as a project in STM32CubeIDE (File > Import > Existing
-   Projects into Workspace).
-3. Build the Debug configuration.
-4. Flash through the on-board ST-LINK (Run > Debug or Run).
+1. Make sure LVGL v9.5.0 is available in `Middlewares/Third_Party/LVGL/lvgl`. This can be done by cloning the repository with `--recursive` or by extracting the [LVGL v9.5.0 release](https://github.com/lvgl/lvgl/releases/tag/v9.5.0) into that directory.
+2. Open STM32CubeIDE and import the project using **File → Import → Existing Projects into Workspace**.
+3. Select the **Debug** configuration and build the project.
+4. Flash the firmware using the onboard ST-LINK through **Run → Debug** or **Run**.
 
-The `.ioc` file is included, so the project can be regenerated with
-STM32CubeMX. User code lives in the `USER CODE` sections and in separate
-files, so it is kept on regeneration.
+The STM32CubeMX `.ioc` configuration file is included, allowing the project to be regenerated.
 
-LVGL is built from `Middlewares/Third_Party/LVGL/lvgl/src` only. The project
-adds `LV_CONF_INCLUDE_SIMPLE` and the LVGL include path, and excludes the
-LVGL `demos`, `examples`, `tests`, `docs` and other non-source folders from
-the build. The configuration is in `Core/Inc/lv_conf.h`.
+Application code is placed in the `USER CODE` sections and separate source files to preserve custom implementations during code regeneration.
 
-## Expected output
+### LVGL Build Configuration
 
-Debug UART (ST-LINK COM port, 115200 baud):
+LVGL is built directly from:
 
-```
+`Middlewares/Third_Party/LVGL/lvgl/src`
+
+The project configuration:
+
+- Defines `LV_CONF_INCLUDE_SIMPLE`.
+- Includes the LVGL source directory in the compiler include paths.
+- Excludes non-source directories such as `demos`, `examples`, `tests` and `docs` from the build.
+- Stores the LVGL configuration in `Core/Inc/lv_conf.h`.
+
+## Expected Output
+
+### Debug UART
+
+Connect to the ST-LINK virtual COM port using **115200 baud, 8N1**.
+
+```text
 --- RVA35HI-NUC144A + NUCLEO-F767ZI demo ---
 Flash JEDEC ID   : EF 40 17
 LittleFS         : mounted, boot count 1
@@ -95,20 +108,22 @@ Touch ILI2130    : found at 0x41
 Ready: use the touch screen, open the USB COM port to test echo.
 ```
 
-The boot count increases by one on every reset.
+The boot counter increases by one after every reset, demonstrating data persistence in external flash.
 
-USB COM port (any baud rate, the setting is ignored by CDC):
+### USB CDC Virtual COM Port
 
-```
+The USB CDC interface echoes received data. The baud rate selected by the terminal application is ignored by the USB CDC interface.
+
+```text
 > Hello World
 ECHO: Hello World
 ```
 
-## Device information
+## Device Information
 
-Values read back from the hardware by this demo.
+The following values are read directly from the hardware during initialization.
 
-### External flash, JEDEC ID (command 0x9F)
+### External Flash – JEDEC ID (Command 0x9F)
 
 | Byte | Value | Meaning |
 |------|-------|---------|
@@ -116,82 +131,91 @@ Values read back from the hardware by this demo.
 | 1 | 0x40 | Memory type: W25Q64JV-IQ/JQ |
 | 2 | 0x17 | Capacity: 2^23 bytes = 64 Mbit |
 
-`W25Q_Init()` refuses to continue if the manufacturer or capacity byte does
-not match, so a missing or different chip is reported instead of silently
-reading 0xFF.
+`W25Q_Init()` checks the manufacturer and capacity bytes before continuing. This allows a missing or incompatible flash device to be detected instead of silently returning invalid data such as `0xFF`.
 
-### LCD controller ID (command 0x04, RDDID)
+### LCD Controller ID – RDDID (Command 0x04)
 
 | Byte | Value | Meaning |
 |------|-------|---------|
 | 1 | 0x14 | ID1, module manufacturer |
 | 2 | 0x80 | ID2, module/driver version |
-| 3 | 0x26 | ID3, module/driver |
+| 3 | 0x26 | ID3, module/driver identifier |
 
 Byte 0 of the RDDID response is a dummy read and is discarded by the driver.
-The ID is read through the same FMC bus used for drawing, so a correct value
-also confirms that the read path (RD, D0..D7) is wired correctly.
 
-### Touch report (ILI2130, 24 bytes)
+The controller ID is read through the same FMC interface used for display operations. A valid response also confirms that the LCD read path (RD, D0–D7) is working correctly.
 
-The controller pulls INT low when a new report is ready. The firmware then
-reads 24 bytes from address 0x41. Only the first contact is decoded:
+### Touch Controller – ILI2130 (24-byte Report)
+
+The ILI2130 controller pulls its INT line low when a new touch report is available. The firmware then reads 24 bytes from I2C address `0x41`.
+
+Only the first contact is decoded in this demo.
 
 | Byte | Content |
 |------|---------|
-| 0 | Report ID, always 0x48 |
-| 1 | Contact flags, bit 6 (0x40) set while touched |
-| 2..3 | X, little-endian (0..479) |
-| 4..5 | Y, little-endian (0..319) |
-| 6..23 | Not used by this demo |
+| 0 | Report ID, always `0x48` |
+| 1 | Contact flags, bit 6 (`0x40`) set while touched |
+| 2–3 | X coordinate, little-endian (0–479) |
+| 4–5 | Y coordinate, little-endian (0–319) |
+| 6–23 | Not used by this demo |
 
-On release the controller sends one more report with bit 6 of byte 1
-cleared and the last coordinates repeated, so the contact flag, not the
-position, tells whether the panel is touched. With the LCD in landscape
-orientation (ILI9488 orientation 1) the touch axes match the screen, so
-X and Y are used as they are.
+On release, the controller sends another report with bit 6 of byte 1 cleared while repeating the last coordinates. Therefore, the contact flag rather than the coordinate values is used to determine whether the panel is being touched.
 
-Example of one press as printed on the debug UART:
+With the LCD configured in landscape orientation (ILI9488 orientation 1), the touch axes match the screen axes, so the X and Y coordinates are used directly without additional transformation.
 
-```
+Example of a touch press printed on the debug UART:
+
+```text
 Touch x=366 y=149  raw x=366 y=149  id=48 flags=40
   report: 48 40 6E 01 95 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 Touch released
   report: 48 00 6E 01 95 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
-Here X = 0x016E = 366 and Y = 0x0095 = 149, which is the position of the
-"Change colour" button on the demo screen.
+Here:
 
-## Flash and filesystem
+- X = `0x016E` = 366
+- Y = `0x0095` = 149
+
+These coordinates correspond to the position of the **Change Colour** button on the demo screen.
+
+## External Flash and Filesystem
+
+The W25Q64JV external NOR flash is accessed through the STM32 QUADSPI peripheral in indirect mode. LittleFS is used as the filesystem for persistent data storage.
 
 | Parameter | Value |
 |-----------|-------|
+| Flash capacity | 64 Mbit (8 MB) |
 | Block size | 4096 bytes (one erase sector) |
 | Block count | 2048 |
 | Program size | 256 bytes (one page) |
 | Read size | 16 bytes |
 | Access mode | QUADSPI indirect (no memory-mapped reads) |
 
-Reads use the Fast Read Quad I/O command (0xEB) and writes use Quad Input
-Page Program (0x32).
+The flash driver uses:
 
-## LVGL port
+- **Read:** Fast Read Quad I/O (`0xEB`).
+- **Write:** Quad Input Page Program (`0x32`).
+- **Erase:** 4 KB sector erase.
+
+## LVGL Port
+
+The project integrates LVGL 9.5 with a custom display and touch input port.
 
 | Item | Setting |
 |------|---------|
 | Version | 9.5.0 |
 | Colour format | RGB565 |
-| Render mode | Partial, one buffer of 480 x 40 pixels (38.4 KB) |
-| Flush | `ili9488_DrawRGBImage()` over FMC |
-| Input | ILI2130, read only after its INT line fires |
-| Tick | `HAL_GetTick()` |
-| Memory | C library `malloc` (thread-safe newlib locks) |
+| Render mode | Partial, one buffer of 480 × 40 pixels (38.4 KB) |
+| Flush callback | `ili9488_DrawRGBImage()` over FMC |
+| Input device | ILI2130, read only after its INT line fires |
+| Tick source | `HAL_GetTick()` |
+| Memory allocation | C library `malloc` (thread-safe newlib locks) |
 | OS | LVGL runs in the default FreeRTOS task only |
 
-## Project layout
+## Project Layout
 
-```
+```text
 Core/Src/main.c          Demo task and board start-up
 Core/Src/lvgl_port.c     LVGL display and touch driver
 Core/Src/demo_ui.c       LVGL demo screen
@@ -207,31 +231,25 @@ USB_DEVICE/App/          USB CDC device, echo handler in usbd_cdc_if.c
 
 ## Notes
 
-- The FMC timings in the `.ioc` are conservative, so full-screen redraws are
-  visibly slow. They can be tightened once the panel timing is characterised.
-- STM32CubeIDE 2.x (GCC 14) prints a linker warning about `crtn.o` and an
-  executable stack. It comes from the toolchain startup files and has no
-  effect on a Cortex-M target. Adding `-Wl,--no-warn-execstack` to the linker
-  flags silences it.
-- `malloc` is used by the USB stack from interrupt context. The project uses
-  the CubeMX thread-safe newlib locking (strategy 4) to make this safe with
-  FreeRTOS.
+- **FMC timing:** The FMC timings configured in the `.ioc` file are conservative, so full-screen redraws are visibly slow. They can be optimized once the panel timing requirements have been characterized.
+- **Linker warning:** STM32CubeIDE 2.x (GCC 14) may print a linker warning related to `crtn.o` and an executable stack. This originates from the toolchain startup files and has no effect on a Cortex-M target. Adding `-Wl,--no-warn-execstack` to the linker flags suppresses the warning.
+- **Memory allocation and USB:** `malloc` is used by the USB stack from interrupt context. The project uses CubeMX thread-safe newlib locking (strategy 4) to handle memory allocation with FreeRTOS.
 
-## Third-party code
+## Third-Party Code and Licenses
 
 | Component | Files | Source | License |
 |-----------|-------|--------|---------|
-| ILI9488 driver | `ili9488.c/.h`, `lcd.h` | [lib_ili9488](https://github.com/HinsTech-GmbH/lib_ili9488) by HinsTech GmbH (melektron), based on ST's BSP drivers and the IO drivers from [stm32_graphics_display_drivers](https://github.com/RobertoBenjami/stm32_graphics_display_drivers) by Roberto Benjami | See the original repositories |
+| ILI9488 driver | `ili9488.c/.h`, `lcd.h` | [lib_ili9488](https://github.com/HinsTech-GmbH/lib_ili9488) by HinsTech GmbH (melektron), based on ST BSP drivers and IO drivers from [stm32_graphics_display_drivers](https://github.com/RobertoBenjami/stm32_graphics_display_drivers) by Roberto Benjami | See original repositories |
 | W25Q QSPI driver | `w25q_mem.c/.h`, `libs.h` | [STM32-W25Q-QSPI](https://github.com/Crazy-Geeks/STM32-W25Q-QSPI) by Dmitriy Semenov (Crazy_Geeks) | MIT |
 | LVGL | `Middlewares/Third_Party/LVGL/lvgl` | [lvgl/lvgl](https://github.com/lvgl/lvgl) v9.5.0 | MIT |
 | LittleFS | `lfs.c/.h`, `lfs_util.c/.h` | [littlefs-project/littlefs](https://github.com/littlefs-project/littlefs) | BSD-3-Clause |
 | HAL, CMSIS, USB Device library, FreeRTOS | `Drivers/`, `Middlewares/` | STM32CubeF7 by STMicroelectronics | As provided in each folder |
 
-Changes made to the W25Q driver for this board:
+### W25Q Driver Modifications
 
-- `W25Q_Init()` reads and checks the JEDEC ID instead of the device ID.
-- The internal status copy is updated on every status read, so the QE bit is
-  only written when it is actually cleared.
-- Fast Read Quad I/O (0xEB) sends the mode byte (0xFF) followed by four dummy
-  cycles, as the W25Q64JV expects.
-- `W25Q_ReadJEDECID()` is implemented.
+The original W25Q driver was adapted for this board with the following changes:
+
+- `W25Q_Init()` reads and verifies the JEDEC ID instead of relying on the device ID.
+- The internal status register copy is updated on every status read, ensuring that the QE bit is written only when it is actually cleared.
+- Fast Read Quad I/O (`0xEB`) sends the mode byte (`0xFF`) followed by four dummy cycles, as required by the W25Q64JV.
+- `W25Q_ReadJEDECID()` was implemented to provide direct access to the flash JEDEC identification.
